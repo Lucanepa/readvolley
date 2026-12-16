@@ -14,7 +14,7 @@ import { cn } from './cn.js';
 import { FOCUS_RING, renderIcon } from './Button.jsx';
 
 // Press feedback shared by every icon button: 0.97 over 150 ms on the strong ease-out.
-const PRESS = 'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-[0.97] disabled:active:scale-100';
+const PRESS = 'transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out-strong active:scale-[0.97] disabled:active:scale-100';
 
 export const ICON_BUTTON_VARIANTS = {
   outline: 'h-9 w-9 flex items-center justify-center border border-stone-300 rounded-md bg-white shadow-sm hover:border-stone-400 hover:bg-stone-50 transition-colors cursor-pointer',

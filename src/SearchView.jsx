@@ -142,10 +142,11 @@ function SearchView({ onClose, initialEnvironment }) {
     }
     // Called when the reader leaves a search that worked (clears it or closes the overlay).
     const remember = () => {
-        const term = searchTerm.trim()
+        const term = deferredTerm.trim()
         if (term.length < 3 || filteredResults.length === 0) return
         writeRecent([term, ...recent.filter(r => fold(r) !== fold(term))].slice(0, RECENT_MAX))
     }
+    const focusInput = () => document.querySelector('input[aria-label="Search everything"]')?.focus()
     const closeSearch = () => { remember(); onClose() }
 
     // Per-type totals for the section heads (the list itself is paged).
@@ -298,15 +299,15 @@ function SearchView({ onClose, initialEnvironment }) {
                                 <div className="mt-2" role="group" aria-label="Recent searches">
                                     <div className="mb-1.5 flex items-center justify-between">
                                         <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Recent searches</p>
-                                        <button type="button" onClick={() => writeRecent([])} className={cn('rounded px-1 text-xs text-stone-500 hover:text-stone-800', FOCUS_RING)}>Clear</button>
+                                        <button type="button" onClick={() => { writeRecent([]); focusInput() }} className={cn('h-11 sm:h-8 rounded px-2 text-xs text-stone-500 hover:text-stone-800', FOCUS_RING)}>Clear</button>
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {recent.map(term => (
                                             <button
                                                 key={term}
                                                 type="button"
-                                                onClick={() => setSearchTerm(term)}
-                                                className={cn('h-9 max-w-full truncate rounded-full border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 hover:bg-stone-100', FOCUS_RING)}
+                                                onClick={() => { setSearchTerm(term); focusInput() }}
+                                                className={cn('h-11 sm:h-9 max-w-full truncate rounded-full border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 hover:bg-stone-100', FOCUS_RING)}
                                             >
                                                 {term}
                                             </button>
@@ -363,6 +364,7 @@ function SearchView({ onClose, initialEnvironment }) {
 function runSearch(allData, term, envFilter, category, fuzzy) {
     const searchLower = fold(term).trim()
     const match = makeMatcher(term, fuzzy)
+    const body = makeMatcher(term, false) // typo forgiveness is for titles and names only
     const results = []
     // Opened from the home screen, the search spans both disciplines.
     const inEnv = (value) => envFilter === 'all' || value === envFilter
@@ -372,7 +374,7 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
         allData.rules.forEach(rule => {
             if (inEnv(rule.rules_type)) {
                 const titleMatch = match(rule.title)
-                const textMatch = match(rule.text)
+                const textMatch = body(rule.text)
                 const nMatch = match(rule.rule_n)
 
                 if (titleMatch || textMatch || nMatch) {
@@ -400,8 +402,8 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
 
         allData.cases.forEach(c => {
             if (envCaseIds.has(c.id)) {
-                const textMatch = match(c.case_text)
-                const rulingMatch = match(c.case_ruling)
+                const textMatch = body(c.case_text)
+                const rulingMatch = body(c.case_ruling)
                 const nMatch = c.case_number?.toString().includes(searchLower)
 
                 if (textMatch || rulingMatch || nMatch) {
@@ -425,7 +427,7 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
         allData.definitions.forEach(def => {
             if (inEnv(def.rules_type)) {
                 const termMatch = match(def.term)
-                const defMatch = match(def.definition)
+                const defMatch = body(def.definition)
 
                 if (termMatch || defMatch) {
                     results.push({
@@ -444,8 +446,8 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
         allData.guidelines.forEach(gl => {
             if (inEnv(gl.rules_type)) {
                 const titleMatch = match(gl.title)
-                const textMatch = match(gl.text)
-                const notesMatch = match(gl.notes)
+                const textMatch = body(gl.text)
+                const notesMatch = body(gl.notes)
 
                 if (titleMatch || textMatch || notesMatch) {
                     results.push({
@@ -467,7 +469,7 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
         allData.gameProtocols.forEach(p => {
             if (inEnv(p.rules_type)) {
                 const titleMatch = match(p.title)
-                const textMatch = match(p.protocolText)
+                const textMatch = body(p.protocolText)
 
                 if (titleMatch || textMatch) {
                     results.push({
@@ -483,7 +485,7 @@ function runSearch(allData, term, envFilter, category, fuzzy) {
         })
         allData.otherProtocols.forEach(p => {
             const titleMatch = match(p.title)
-            const textMatch = match(p.protocolText)
+            const textMatch = body(p.protocolText)
 
             if (titleMatch || textMatch) {
                 results.push({

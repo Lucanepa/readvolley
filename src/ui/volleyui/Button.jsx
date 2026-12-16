@@ -29,7 +29,7 @@ export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus
 // (joined / joined-quiet / icon), where an outer ring would be clipped.
 export const FOCUS_RING_INSET = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400/60';
 
-const BASE = cn('inline-flex items-center justify-center font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-[0.97] disabled:active:scale-100', FOCUS_RING);
+const BASE = cn('inline-flex items-center justify-center font-medium transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out-strong active:scale-[0.97] disabled:active:scale-100', FOCUS_RING);
 
 export const BUTTON_SIZES = {
   // micro toggles inside dense admin grids  AdminConsole.tsx:1518, :2445

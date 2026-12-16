@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { EASE_OUT } from './styles/motion'
 import { Sun, Home, ChevronRight, Search } from 'lucide-react'
 import MainLayout from './components/MainLayout'
 import SearchView from './SearchView'
@@ -72,8 +73,8 @@ function App() {
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                        transition={{ duration: 0.18, ease: EASE_OUT }}
+                        exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
                         className="fixed inset-0 z-50"
                     >
                         <SearchView
@@ -148,7 +149,7 @@ function DisciplineButton({ icon: Icon, title, hint, onClick }) {
         <button
             type="button"
             onClick={onClick}
-            className={cn('group w-full flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 text-left transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:border-stone-300 hover:bg-stone-50 active:scale-[0.97]', FOCUS_RING)}
+            className={cn('group w-full flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 text-left transition-[color,background-color,border-color,scale] duration-150 ease-out-strong hover:border-stone-300 hover:bg-stone-50 active:scale-[0.97]', FOCUS_RING)}
         >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
                 <Icon size={20} aria-hidden="true" />

@@ -10,15 +10,13 @@
  *
  * Curves match the CSS tokens in index.css (--ease-out-strong etc.). Nothing
  * overshoots: this is a reading app, so motion is calm and critically damped.
- * Exits are shorter than entrances (150 ms vs 240 ms): leaving content should
+ * Exits are shorter than entrances (150 ms vs 200 ms): leaving content should
  * get out of the way, arriving content should be seen.
  */
 
 /** Strong ease-out: fast start, long settle. Entrances and anything user-triggered. */
 export const EASE_OUT = [0.23, 1, 0.32, 1]
-/** Ease-in-out for elements that move while staying on screen. */
-export const EASE_IN_OUT = [0.77, 0, 0.175, 1]
-const DURATION = 0.24
+const DURATION = 0.2
 const EXIT_DURATION = 0.15
 
 /**

@@ -30,7 +30,7 @@ export function InfoHint({
     if (!rect) return;
     const vv = window.visualViewport;
     const right = vv ? vv.offsetLeft + vv.width : window.innerWidth;
-    const overflow = rect.right - (right - 8);
+    const overflow = rect.left + panel.current.offsetWidth - (right - 8);
     setShift(overflow > 0 ? -Math.min(overflow, rect.left - 8) : 0);
   }, [open]);
 

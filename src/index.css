@@ -1,10 +1,9 @@
 @import "./ui/volleyui/tokens.css";
 
 /* Motion tokens: one vocabulary for every transition (utilities ease-out-strong,
-   ease-in-out-strong, ease-drawer). Critically damped, no overshoot. */
+   ease-drawer). Critically damped, no overshoot. */
 @theme {
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* every plain `transition-*` utility now uses the strong ease-out */
   --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
@@ -41,9 +40,14 @@
 .rv-overlay-in { animation: rv-fade-in 160ms var(--ease-out-strong); }
 .rv-popover-in { transform-origin: top left; animation: rv-popover-in 200ms var(--ease-out-strong); }
 .rv-dialog-in { transform-origin: center; animation: rv-pop-in 200ms var(--ease-out-strong); }
-.rv-sheet-in { animation: rv-sheet-in 240ms var(--ease-drawer); }
+.rv-sheet-in { animation: rv-sheet-in 200ms var(--ease-drawer); }
 @media (min-width: 40rem) {
   .rv-sheet-in { animation: rv-pop-in 200ms var(--ease-out-strong); }
+}
+/* ActionSheet stays a bottom sheet until lg, then pops from its top-left corner */
+.rv-action-in { animation: rv-sheet-in 200ms var(--ease-drawer); }
+@media (min-width: 64rem) {
+  .rv-action-in { transform-origin: top left; animation: rv-popover-in 200ms var(--ease-out-strong); }
 }
 
 /* Skeleton hand-off: real content fades in as the placeholder leaves, so the
@@ -57,16 +61,13 @@
 .rv-stagger > :nth-child(n+5) { animation-delay: 160ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv-overlay-in, .rv-dialog-in, .rv-popover-in, .rv-sheet-in, .rv-reveal, .rv-stagger > * { animation: none; }
+  .rv-overlay-in, .rv-dialog-in, .rv-popover-in, .rv-sheet-in, .rv-action-in, .rv-reveal, .rv-stagger > * { animation: none; }
 }
 
 /* Soft edges on a strip that scrolls sideways or a list that scrolls up and
    down: the content fades out instead of being cut off. */
 .scroll-fade-x {
-  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent);
-}
-.scroll-fade-y {
-  mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
 #root {

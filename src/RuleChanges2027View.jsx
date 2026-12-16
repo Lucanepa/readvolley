@@ -435,7 +435,7 @@ function Chapter({ chapter, isOpen, onToggle }) {
                                 // clarifications and additions stay quiet.
                                 <div
                                     key={section.number || `intro-${index}`}
-                                    className={section.title === 'Rule change' ? '-ml-3 border-l-2 border-red-600/70 pl-3' : undefined}
+                                    className={section.title === 'Rule change' ? '-ml-3.5 border-l-2 border-stone-800 pl-3' : undefined}
                                 >
                                     {section.title && (
                                         <h3 className="mb-2 text-sm font-semibold leading-snug text-stone-900">

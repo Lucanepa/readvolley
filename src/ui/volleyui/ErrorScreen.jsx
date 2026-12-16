@@ -133,7 +133,7 @@ export function GateMessage({ icon: Icon = AlertTriangle, title, body, action, s
           <button
             type="button"
             onClick={action.onClick}
-            className={`w-full inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:scale-[0.99] disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl text-sm transition-all shadow-sm shadow-red-600/20 mt-5 ${FOCUS_RING}`}
+            className={`w-full inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:scale-[0.97] disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl text-sm transition-[color,background-color,box-shadow,scale] duration-150 shadow-sm shadow-red-600/20 mt-5 ${FOCUS_RING}`}
           >
             {action.icon ?? <RotateCw className="h-4 w-4" />} {action.label}
           </button>
