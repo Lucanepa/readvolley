@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, Book, AlertCircle, Info, ShieldCheck, Image as ImageIcon, List, ChevronDown, SlidersHorizontal, Loader2, RotateCw } from 'lucide-react'
 import { api } from './services/api'
 import { accordionMotion, tabPanelMotion } from './styles/motion'
+import { fold, makeMatcher, searchWords } from './services/searchText'
 import {
     SearchInput, IconButton, Button, SegmentedControl, FilterPill, RowList, Row, SectionHeader,
     Chip, EmptyState, SkeletonRows, FormError, FOCUS_RING, cn,
@@ -31,6 +32,16 @@ const DISCIPLINES = [
 
 const ENV_LABEL = { indoor: 'Indoor', beach: 'Beach' }
 
+// The last few searches that found something, kept on this device only.
+const RECENT_KEY = 'readvolley-recent-searches'
+const RECENT_MAX = 5
+const loadRecent = () => {
+    try {
+        const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
+        return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(0, RECENT_MAX) : []
+    } catch { return [] }
+}
+
 function SearchView({ onClose, initialEnvironment }) {
     const [allData, setAllData] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -48,6 +59,7 @@ function SearchView({ onClose, initialEnvironment }) {
     const [filtersOpen, setFiltersOpen] = useState(false)
 
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+    const [recent, setRecent] = useState(loadRecent)
 
     const filtersRef = useRef(null)
     const filtersToggleRef = useRef(null)
@@ -88,12 +100,12 @@ function SearchView({ onClose, initialEnvironment }) {
             if (e.key !== 'Escape') return
             e.preventDefault()
             if (filtersOpen) setFiltersOpen(false)
-            else if (searchTerm) setSearchTerm('')
+            else if (searchTerm) { remember(); setSearchTerm('') }
             else onClose()
         }
         document.addEventListener('keydown', handleKeyDown)
         return () => document.removeEventListener('keydown', handleKeyDown)
-    }, [filtersOpen, searchTerm, onClose])
+    })
 
     const loadData = async () => {
         setLoading(true)
@@ -113,189 +125,28 @@ function SearchView({ onClose, initialEnvironment }) {
         setVisibleCount(PAGE_SIZE)
     }, [deferredTerm, category, envFilter])
 
-    const filteredResults = useMemo(() => {
-        if (!allData || !deferredTerm.trim()) return []
-
-        const searchLower = deferredTerm.toLowerCase()
-        const results = []
-        // Opened from the home screen, the search spans both disciplines.
-        const inEnv = (value) => envFilter === 'all' || value === envFilter
-
-        // 1. Rules (Rulebook)
-        if (category === 'all' || category === 'rulebook') {
-            allData.rules.forEach(rule => {
-                if (inEnv(rule.rules_type)) {
-                    const titleMatch = rule.title?.toLowerCase().includes(searchLower)
-                    const textMatch = rule.text?.toLowerCase().includes(searchLower)
-                    const nMatch = rule.rule_n?.toLowerCase().includes(searchLower)
-
-                    if (titleMatch || textMatch || nMatch) {
-                        results.push({
-                            type: 'rulebook',
-                            id: `rule-${rule.id}`,
-                            title: `Rule ${rule.rule_n}: ${rule.title}`,
-                            content: rule.text,
-                            raw: rule,
-                            env: rule.rules_type
-                        })
-                    }
-                }
-            })
-        }
-
-        // 2. Casebook
-        if (category === 'all' || category === 'casebook') {
-            // Find rules for current environment
-            const envRules = new Set(allData.rules.filter(r => inEnv(r.rules_type)).map(r => r.id))
-            // Find case IDs linked to these rules
-            const envCaseIds = new Set(allData.casebookRules.filter(cr => envRules.has(cr.rule_id)).map(cr => cr.casebook_id))
-            const ruleEnv = new Map(allData.rules.map(r => [r.id, r.rules_type]))
-            const caseEnv = new Map(allData.casebookRules.map(cr => [cr.casebook_id, ruleEnv.get(cr.rule_id)]))
-
-            allData.cases.forEach(c => {
-                if (envCaseIds.has(c.id)) {
-                    const textMatch = c.case_text?.toLowerCase().includes(searchLower)
-                    const rulingMatch = c.case_ruling?.toLowerCase().includes(searchLower)
-                    const nMatch = c.case_number?.toString().includes(searchLower)
-
-                    if (textMatch || rulingMatch || nMatch) {
-                        results.push({
-                            type: 'casebook',
-                            id: `case-${c.id}`,
-                            title: `Case ${c.case_number}`,
-                            content: c.case_text,
-                            subContent: c.case_ruling,
-                            raw: c,
-                            env: caseEnv.get(c.id)
-                        })
-                    }
-                }
-            })
-        }
-
-        // 3. Guidelines
-        if (category === 'all' || category === 'guidelines') {
-            // Check definitions (legacy guidelines)
-            allData.definitions.forEach(def => {
-                if (inEnv(def.rules_type)) {
-                    const termMatch = def.term?.toLowerCase().includes(searchLower)
-                    const defMatch = def.definition?.toLowerCase().includes(searchLower)
-
-                    if (termMatch || defMatch) {
-                        results.push({
-                            type: 'guidelines',
-                            id: `def-${def.id}`,
-                            title: def.term,
-                            content: def.definition,
-                            raw: def,
-                            env: def.rules_type
-                        })
-                    }
-                }
-            })
-
-            // Check new guidelines table
-            allData.guidelines.forEach(gl => {
-                if (inEnv(gl.rules_type)) {
-                    const titleMatch = gl.title?.toLowerCase().includes(searchLower)
-                    const textMatch = gl.text?.toLowerCase().includes(searchLower)
-                    const notesMatch = gl.notes?.toLowerCase().includes(searchLower)
-
-                    if (titleMatch || textMatch || notesMatch) {
-                        results.push({
-                            type: 'guidelines',
-                            id: `gl-${gl.id}`,
-                            title: gl.title || 'Guideline',
-                            content: gl.text,
-                            subContent: gl.notes,
-                            raw: gl,
-                            env: gl.rules_type
-                        })
-                    }
-                }
-            })
-        }
-
-        // 4. Protocols
-        if (category === 'all' || category === 'protocol') {
-            allData.gameProtocols.forEach(p => {
-                if (inEnv(p.rules_type)) {
-                    const titleMatch = p.title?.toLowerCase().includes(searchLower)
-                    const textMatch = p.protocolText?.toLowerCase().includes(searchLower)
-
-                    if (titleMatch || textMatch) {
-                        results.push({
-                            type: 'protocol',
-                            id: `gp-${p.id}`,
-                            title: p.title,
-                            content: p.protocolText,
-                            raw: p,
-                            env: p.rules_type
-                        })
-                    }
-                }
-            })
-            allData.otherProtocols.forEach(p => {
-                const titleMatch = p.title?.toLowerCase().includes(searchLower)
-                const textMatch = p.protocolText?.toLowerCase().includes(searchLower)
-
-                if (titleMatch || textMatch) {
-                    results.push({
-                        type: 'protocol',
-                        id: `op-${p.id}`,
-                        title: p.title,
-                        content: p.protocolText,
-                        raw: p,
-                        env: p.rules_type
-                    })
-                }
-            })
-        }
-
-        // 5. Diagrams
-        if (category === 'all' || category === 'diagrams') {
-            allData.diagrams.forEach(d => {
-                if (inEnv(d.rules_type)) {
-                    const titleMatch = d.diagram_name?.toLowerCase().includes(searchLower)
-                    const nMatch = d.diagram_n?.toLowerCase().includes(searchLower)
-
-                    if (titleMatch || nMatch) {
-                        results.push({
-                            type: 'diagrams',
-                            id: `diag-${d.id}`,
-                            title: `Diagram ${d.diagram_n}: ${d.diagram_name}`,
-                            content: '',
-                            raw: d,
-                            env: d.rules_type
-                        })
-                    }
-                }
-            })
-        }
-
-        // 6. Gestures (Hand Signals)
-        if (category === 'all' || category === 'gestures') {
-            allData.gestures.forEach(g => {
-                if (inEnv(g.rules_type)) {
-                    const titleMatch = g.gesture_name?.toLowerCase().includes(searchLower)
-                    const nMatch = g.gesture_n?.toLowerCase().includes(searchLower)
-
-                    if (titleMatch || nMatch) {
-                        results.push({
-                            type: 'gestures',
-                            id: `gest-${g.id}`,
-                            title: `Signal ${g.gesture_n}: ${g.gesture_name}`,
-                            content: '',
-                            raw: g,
-                            env: g.rules_type
-                        })
-                    }
-                }
-            })
-        }
-
-        return results
+    // Exact pass first; when nothing matches, a second pass forgives one typo
+    // per word in titles and names.
+    const { results: filteredResults, fuzzy } = useMemo(() => {
+        if (!allData || !deferredTerm.trim()) return { results: [], fuzzy: false }
+        const exact = runSearch(allData, deferredTerm, envFilter, category, false)
+        if (exact.length > 0 || deferredTerm.trim().length < 4) return { results: exact, fuzzy: false }
+        const near = runSearch(allData, deferredTerm, envFilter, category, true)
+        return { results: near, fuzzy: near.length > 0 }
     }, [allData, deferredTerm, envFilter, category])
+
+
+    const writeRecent = (list) => {
+        setRecent(list)
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)) } catch { /* private mode: keep it in memory only */ }
+    }
+    // Called when the reader leaves a search that worked (clears it or closes the overlay).
+    const remember = () => {
+        const term = searchTerm.trim()
+        if (term.length < 3 || filteredResults.length === 0) return
+        writeRecent([term, ...recent.filter(r => fold(r) !== fold(term))].slice(0, RECENT_MAX))
+    }
+    const closeSearch = () => { remember(); onClose() }
 
     // Per-type totals for the section heads (the list itself is paged).
     const typeCounts = useMemo(() => {
@@ -341,6 +192,7 @@ function SearchView({ onClose, initialEnvironment }) {
                                     aria-label="Clear search"
                                     title="Clear search"
                                     onClick={(e) => {
+                                        remember()
                                         setSearchTerm('')
                                         e.currentTarget.closest('.relative')?.querySelector('input')?.focus()
                                     }}
@@ -350,7 +202,7 @@ function SearchView({ onClose, initialEnvironment }) {
                                 </button>
                             ) : null}
                         />
-                        <IconButton variant="close" icon={X} label="Close search" onClick={onClose} className="shrink-0" />
+                        <IconButton variant="close" icon={X} label="Close search" onClick={closeSearch} className="shrink-0" />
                     </div>
 
                     {/* Filters — collapsed by default, so the results keep the screen height */}
@@ -393,7 +245,7 @@ function SearchView({ onClose, initialEnvironment }) {
                                     </div>
                                     <div>
                                         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Content</p>
-                                        <div role="group" aria-label="Content type" className="scroll-strip -mx-4 flex gap-1.5 overflow-x-auto px-4">
+                                        <div role="group" aria-label="Content type" className="scroll-strip scroll-fade-x -mx-4 flex gap-1.5 overflow-x-auto px-4">
                                             {CATEGORIES.map(cat => (
                                                 <FilterPill
                                                     key={cat.id}
@@ -438,21 +290,44 @@ function SearchView({ onClose, initialEnvironment }) {
                             <Button variant="secondary" icon={RotateCw} onClick={loadData}>Try again</Button>
                         </div>
                     ) : deferredTerm.trim() === '' ? (
-                        <EmptyState icon={Search} title="Start typing to search">
-                            Rules, cases, guidelines, protocols, diagrams and signals.
-                        </EmptyState>
+                        <>
+                            <EmptyState icon={Search} title="Start typing to search">
+                                Rules, cases, guidelines, protocols, diagrams and signals.
+                            </EmptyState>
+                            {recent.length > 0 && (
+                                <div className="mt-2" role="group" aria-label="Recent searches">
+                                    <div className="mb-1.5 flex items-center justify-between">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Recent searches</p>
+                                        <button type="button" onClick={() => writeRecent([])} className={cn('rounded px-1 text-xs text-stone-500 hover:text-stone-800', FOCUS_RING)}>Clear</button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {recent.map(term => (
+                                            <button
+                                                key={term}
+                                                type="button"
+                                                onClick={() => setSearchTerm(term)}
+                                                className={cn('h-9 max-w-full truncate rounded-full border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 hover:bg-stone-100', FOCUS_RING)}
+                                            >
+                                                {term}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </>
                     ) : filteredResults.length === 0 ? (
                         <EmptyState icon={Search} title={`No matches for “${deferredTerm.trim()}”`}>
                             Try other words or adjust the filters.
                         </EmptyState>
                     ) : (
                         <motion.div
-                            key={`${deferredTerm}|${category}|${envFilter}`}
+                            key={`${category}|${envFilter}`}
                             {...tabPanelMotion}
                             className="space-y-6"
                         >
                             <p className="text-xs text-stone-500 tabular-nums">
                                 {filteredResults.length} {filteredResults.length === 1 ? 'result' : 'results'}
+                                {fuzzy && ' (close matches)'}
                             </p>
                             {sections.map(section => {
                                 const cat = CATEGORIES.find(c => c.id === section.type)
@@ -485,18 +360,214 @@ function SearchView({ onClose, initialEnvironment }) {
     )
 }
 
+function runSearch(allData, term, envFilter, category, fuzzy) {
+    const searchLower = fold(term).trim()
+    const match = makeMatcher(term, fuzzy)
+    const results = []
+    // Opened from the home screen, the search spans both disciplines.
+    const inEnv = (value) => envFilter === 'all' || value === envFilter
+
+    // 1. Rules (Rulebook)
+    if (category === 'all' || category === 'rulebook') {
+        allData.rules.forEach(rule => {
+            if (inEnv(rule.rules_type)) {
+                const titleMatch = match(rule.title)
+                const textMatch = match(rule.text)
+                const nMatch = match(rule.rule_n)
+
+                if (titleMatch || textMatch || nMatch) {
+                    results.push({
+                        type: 'rulebook',
+                        id: `rule-${rule.id}`,
+                        title: `Rule ${rule.rule_n}: ${rule.title}`,
+                        content: rule.text,
+                        raw: rule,
+                        env: rule.rules_type
+                    })
+                }
+            }
+        })
+    }
+
+    // 2. Casebook
+    if (category === 'all' || category === 'casebook') {
+        // Find rules for current environment
+        const envRules = new Set(allData.rules.filter(r => inEnv(r.rules_type)).map(r => r.id))
+        // Find case IDs linked to these rules
+        const envCaseIds = new Set(allData.casebookRules.filter(cr => envRules.has(cr.rule_id)).map(cr => cr.casebook_id))
+        const ruleEnv = new Map(allData.rules.map(r => [r.id, r.rules_type]))
+        const caseEnv = new Map(allData.casebookRules.map(cr => [cr.casebook_id, ruleEnv.get(cr.rule_id)]))
+
+        allData.cases.forEach(c => {
+            if (envCaseIds.has(c.id)) {
+                const textMatch = match(c.case_text)
+                const rulingMatch = match(c.case_ruling)
+                const nMatch = c.case_number?.toString().includes(searchLower)
+
+                if (textMatch || rulingMatch || nMatch) {
+                    results.push({
+                        type: 'casebook',
+                        id: `case-${c.id}`,
+                        title: `Case ${c.case_number}`,
+                        content: c.case_text,
+                        subContent: c.case_ruling,
+                        raw: c,
+                        env: caseEnv.get(c.id)
+                    })
+                }
+            }
+        })
+    }
+
+    // 3. Guidelines
+    if (category === 'all' || category === 'guidelines') {
+        // Check definitions (legacy guidelines)
+        allData.definitions.forEach(def => {
+            if (inEnv(def.rules_type)) {
+                const termMatch = match(def.term)
+                const defMatch = match(def.definition)
+
+                if (termMatch || defMatch) {
+                    results.push({
+                        type: 'guidelines',
+                        id: `def-${def.id}`,
+                        title: def.term,
+                        content: def.definition,
+                        raw: def,
+                        env: def.rules_type
+                    })
+                }
+            }
+        })
+
+        // Check new guidelines table
+        allData.guidelines.forEach(gl => {
+            if (inEnv(gl.rules_type)) {
+                const titleMatch = match(gl.title)
+                const textMatch = match(gl.text)
+                const notesMatch = match(gl.notes)
+
+                if (titleMatch || textMatch || notesMatch) {
+                    results.push({
+                        type: 'guidelines',
+                        id: `gl-${gl.id}`,
+                        title: gl.title || 'Guideline',
+                        content: gl.text,
+                        subContent: gl.notes,
+                        raw: gl,
+                        env: gl.rules_type
+                    })
+                }
+            }
+        })
+    }
+
+    // 4. Protocols
+    if (category === 'all' || category === 'protocol') {
+        allData.gameProtocols.forEach(p => {
+            if (inEnv(p.rules_type)) {
+                const titleMatch = match(p.title)
+                const textMatch = match(p.protocolText)
+
+                if (titleMatch || textMatch) {
+                    results.push({
+                        type: 'protocol',
+                        id: `gp-${p.id}`,
+                        title: p.title,
+                        content: p.protocolText,
+                        raw: p,
+                        env: p.rules_type
+                    })
+                }
+            }
+        })
+        allData.otherProtocols.forEach(p => {
+            const titleMatch = match(p.title)
+            const textMatch = match(p.protocolText)
+
+            if (titleMatch || textMatch) {
+                results.push({
+                    type: 'protocol',
+                    id: `op-${p.id}`,
+                    title: p.title,
+                    content: p.protocolText,
+                    raw: p,
+                    env: p.rules_type
+                })
+            }
+        })
+    }
+
+    // 5. Diagrams
+    if (category === 'all' || category === 'diagrams') {
+        allData.diagrams.forEach(d => {
+            if (inEnv(d.rules_type)) {
+                const titleMatch = match(d.diagram_name)
+                const nMatch = match(d.diagram_n)
+
+                if (titleMatch || nMatch) {
+                    results.push({
+                        type: 'diagrams',
+                        id: `diag-${d.id}`,
+                        title: `Diagram ${d.diagram_n}: ${d.diagram_name}`,
+                        content: '',
+                        raw: d,
+                        env: d.rules_type
+                    })
+                }
+            }
+        })
+    }
+
+    // 6. Gestures (Hand Signals)
+    if (category === 'all' || category === 'gestures') {
+        allData.gestures.forEach(g => {
+            if (inEnv(g.rules_type)) {
+                const titleMatch = match(g.gesture_name)
+                const nMatch = match(g.gesture_n)
+
+                if (titleMatch || nMatch) {
+                    results.push({
+                        type: 'gestures',
+                        id: `gest-${g.id}`,
+                        title: `Signal ${g.gesture_n}: ${g.gesture_name}`,
+                        content: '',
+                        raw: g,
+                        env: g.rules_type
+                    })
+                }
+            }
+        })
+    }
+
+    return results
+}
+
 function escapeRegExp(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** Wraps every case-insensitive occurrence of `term` in a <mark>. */
+/** Wraps every occurrence of a search word in a <mark>, ignoring case and accents. */
 function Highlight({ text, term }) {
     if (!text) return null
     if (!term) return text
-    const parts = String(text).split(new RegExp(`(${escapeRegExp(term)})`, 'gi'))
-    return parts.map((part, i) => (i % 2 === 1
-        ? <mark key={i} className="rounded-sm bg-amber-100 text-stone-900">{part}</mark>
-        : part))
+    const source = String(text)
+    const folded = fold(source)
+    // Folding keeps the length; if a rare character broke that, skip the marks.
+    if (folded.length !== source.length) return source
+    const words = searchWords(term)
+    if (words.length === 0) return source
+    const re = new RegExp(`(${words.map(escapeRegExp).join('|')})`, 'g')
+    const out = []
+    let last = 0
+    for (const m of folded.matchAll(re)) {
+        if (m.index > last) out.push(source.slice(last, m.index))
+        out.push(<mark key={m.index} className="rounded-sm bg-amber-100 text-stone-900">{source.slice(m.index, m.index + m[0].length)}</mark>)
+        last = m.index + m[0].length
+    }
+    if (last === 0) return source
+    if (last < source.length) out.push(source.slice(last))
+    return out
 }
 
 const SUB_LABEL = { casebook: 'Ruling' }

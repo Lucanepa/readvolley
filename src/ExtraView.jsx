@@ -291,6 +291,8 @@ function ExtraView({ environment, user, onLogin }) { // Props explicitly destruc
                                     <img
                                         src={assetUrl(`/extra_images/${item.image_path}`)}
                                         alt={item.title}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="h-48 w-full border-b border-stone-200/70 object-cover sm:h-56"
                                     />
                                 )}

@@ -4,7 +4,7 @@ import { Menu, Search } from 'lucide-react'
 import {
     AppPage, AppFooter, BottomNav, BottomNavItem, OptionsSheet, TitleCard, IconButton, FOCUS_RING, cn,
 } from '../ui/volleyui'
-import { tabPanelMotion } from '../styles/motion'
+import { fadeThroughMotion } from '../styles/motion'
 import { navigate } from '../services/router'
 import { api } from '../services/api'
 import ErrorBoundary from './ErrorBoundary'
@@ -103,7 +103,7 @@ function SectionShell({
                 )}
             />
 
-            <motion.div key={panelKey} role="region" aria-label={title} {...tabPanelMotion}>
+            <motion.div key={panelKey} role="region" aria-label={title} {...fadeThroughMotion}>
                 <ErrorBoundary onReset={onResetPanel}>
                     {children}
                 </ErrorBoundary>

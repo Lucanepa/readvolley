@@ -67,8 +67,8 @@ export function InfoHint({
           ref={panel}
           role="dialog"
           aria-label={label}
-          style={shift ? { transform: `translateX(${shift}px)` } : undefined}
-          className="absolute left-0 top-6 z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-lg border border-stone-300 bg-white p-3 text-left shadow-xl"
+          style={shift ? { translate: `${shift}px 0` } : undefined}
+          className="rv-popover-in absolute left-0 top-6 z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-lg border border-stone-300 bg-white p-3 text-left shadow-xl"
         >
           <span className="flex items-start justify-between gap-2 mb-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700">{eyebrow}</span>

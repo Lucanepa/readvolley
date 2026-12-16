@@ -13,6 +13,9 @@
 import { cn } from './cn.js';
 import { FOCUS_RING, renderIcon } from './Button.jsx';
 
+// Press feedback shared by every icon button: 0.97 over 150 ms on the strong ease-out.
+const PRESS = 'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-[0.97] disabled:active:scale-100';
+
 export const ICON_BUTTON_VARIANTS = {
   outline: 'h-9 w-9 flex items-center justify-center border border-stone-300 rounded-md bg-white shadow-sm hover:border-stone-400 hover:bg-stone-50 transition-colors cursor-pointer',
   'outline-sm': 'h-8 w-8 shrink-0 flex items-center justify-center border border-stone-300 rounded hover:bg-stone-50 text-stone-500',
@@ -49,7 +52,7 @@ export function IconButton({ label, icon, variant = 'outline', pressed, type = '
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={cn(variant !== 'hint' && FOCUS_RING, ICON_BUTTON_VARIANTS[variant], className)}
+      className={cn(variant !== 'hint' && FOCUS_RING, ICON_BUTTON_VARIANTS[variant], PRESS, className)}
       {...rest}
     >
       {renderIcon(icon, spec.px, spec.cls)}

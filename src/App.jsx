@@ -72,8 +72,8 @@ function App() {
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15, ease: 'easeOut' }}
+                        transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
                         className="fixed inset-0 z-50"
                     >
                         <SearchView
@@ -107,7 +107,7 @@ function HomeScreen({ onOpenSearch }) {
                         <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400">Rules and casebook</p>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="rv-stagger space-y-2">
                         <DisciplineButton icon={Home} title="Volleyball" hint="Indoor rules, diagrams and signals" onClick={() => navigate('/indoor/rules')} />
                         <DisciplineButton icon={Sun} title="Beach volleyball" hint="Beach rules, diagrams and signals" onClick={() => navigate('/beach/rules')} />
                     </div>
@@ -148,7 +148,7 @@ function DisciplineButton({ icon: Icon, title, hint, onClick }) {
         <button
             type="button"
             onClick={onClick}
-            className={cn('group w-full flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 text-left transition-colors hover:border-stone-300 hover:bg-stone-50 active:scale-[0.99]', FOCUS_RING)}
+            className={cn('group w-full flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 text-left transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:border-stone-300 hover:bg-stone-50 active:scale-[0.97]', FOCUS_RING)}
         >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
                 <Icon size={20} aria-hidden="true" />
