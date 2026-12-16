@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { BookA, SearchX } from 'lucide-react'
 import { api } from './services/api'
+import { makeMatcher } from './services/searchText'
 import { Card, SearchInput, Skeleton, EmptyState, Notice } from './ui/volleyui'
 
 // Groups the (already sorted) list under its first letter, for the A–Z heads.
@@ -40,10 +41,9 @@ function DefinitionsView({ environment }) {
         }
     }
 
-    const filteredDefinitions = definitions.filter(d =>
-        d.term.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        d.definition.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    // Ignores case and accents; several words may appear in any order.
+    const matches = makeMatcher(searchTerm)
+    const filteredDefinitions = searchTerm.trim() === '' ? definitions : definitions.filter(d => matches(d.term) || matches(d.definition))
     const groups = groupByLetter(filteredDefinitions)
     const searching = searchTerm.trim() !== ''
 

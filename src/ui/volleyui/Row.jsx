@@ -34,7 +34,7 @@ export const ROW_WASH = {
  *  (AdminConsole.tsx:4727, Skeleton.tsx:16, App.tsx:10751). */
 export function RowList({ framed = false, soft = false, className, children, ...rest }) {
   const list = (
-    <div className={cn('divide-y', soft ? 'divide-stone-100' : 'divide-stone-200', !framed && className)} {...rest}>
+    <div className={cn('rv-reveal divide-y', soft ? 'divide-stone-100' : 'divide-stone-200', !framed && className)} {...rest}>
       {children}
     </div>
   );

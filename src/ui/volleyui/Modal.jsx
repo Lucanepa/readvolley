@@ -159,17 +159,17 @@ export function Modal({
   const width = SIZES[size] ?? SIZES.md;
 
   const overlayClass = sheet
-    ? 'no-print fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4'
-    : cn('fixed inset-0 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print', decision ? 'bg-stone-900/60' : 'bg-stone-900/50');
+    ? 'no-print fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 rv-overlay-in'
+    : cn('rv-overlay-in fixed inset-0 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print', decision ? 'bg-stone-900/60' : 'bg-stone-900/50');
 
   const panelClass = sheet
     // App.tsx:771 — sm:max-w-* replaces the size; phone gets the full width.
-    ? cn('bg-white w-full h-[92dvh] sm:h-auto sm:max-h-[85vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col', SHEET_SIZES[size] ?? SHEET_SIZES.xl)
+    ? cn('bg-white w-full h-[92dvh] sm:h-auto sm:max-h-[85dvh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col rv-sheet-in', SHEET_SIZES[size] ?? SHEET_SIZES.xl)
     : sectioned
       // App.tsx:6437
-      ? cn('bg-white rounded-2xl shadow-xl w-full max-h-[85vh] flex flex-col', width)
+      ? cn('bg-white rounded-2xl shadow-xl w-full max-h-[85dvh] flex flex-col rv-dialog-in', width)
       // App.tsx:10327
-      : cn('bg-white rounded-2xl shadow-2xl w-full p-5 max-h-[85vh] overflow-auto', width);
+      : cn('bg-white rounded-2xl shadow-2xl w-full p-5 max-h-[85dvh] overflow-auto rv-dialog-in', width);
 
   return (
     <div className={overlayClass} {...backdrop}>
@@ -291,14 +291,14 @@ export function ActionSheet({ open, onClose, title, closeLabel = 'Schliessen', r
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        className="absolute inset-0 bg-slate-900/40"
+        className="absolute inset-0 bg-slate-900/40 rv-overlay-in"
         onMouseDown={(e) => overlay.onMouseDown(e)}
         onClick={(e) => overlay.onClick(e)}
       />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-t-2xl lg:rounded-2xl border border-stone-200 bg-white p-2 shadow-xl max-h-[80vh] overflow-y-auto outline-none"
+        className="relative w-full max-w-md rounded-t-2xl lg:rounded-2xl border border-stone-200 bg-white p-2 shadow-xl max-h-[80dvh] rv-action-in overflow-y-auto outline-none"
         style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="flex items-center justify-between pl-4 pt-1">

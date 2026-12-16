@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 import App from './App.jsx'
 import './index.css'
 import { api } from './services/api'
@@ -10,6 +11,9 @@ api.preload().catch(() => {})
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-        <App />
+        {/* Respect the system's reduced-motion setting for every Framer animation */}
+        <MotionConfig reducedMotion="user">
+            <App />
+        </MotionConfig>
     </React.StrictMode>,
 )

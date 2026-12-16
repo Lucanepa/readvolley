@@ -7,10 +7,17 @@
  * animating `height: auto` picks up whatever easing the default tween uses.
  * Keeping the numbers in one place is what stops the app feeling uneven —
  * every reveal should take about a quarter of a second.
+ *
+ * Curves match the CSS tokens in index.css (--ease-out-strong etc.). Nothing
+ * overshoots: this is a reading app, so motion is calm and critically damped.
+ * Exits are shorter than entrances (150 ms vs 200 ms): leaving content should
+ * get out of the way, arriving content should be seen.
  */
 
-const EASE_OUT = [0.4, 0, 0.2, 1]
-const DURATION = 0.24
+/** Strong ease-out: fast start, long settle. Entrances and anything user-triggered. */
+export const EASE_OUT = [0.23, 1, 0.32, 1]
+const DURATION = 0.2
+const EXIT_DURATION = 0.15
 
 /**
  * The panel behind a tab. Opacity only, and short: the panel fetches its own
@@ -22,14 +29,27 @@ const DURATION = 0.24
 export const tabPanelMotion = {
     initial: { opacity: 0 },
     animate: { opacity: 1 },
-    transition: { duration: 0.16, ease: 'easeOut' },
+    transition: { duration: 0.16, ease: EASE_OUT },
+}
+
+/**
+ * Fade-through for switching between unrelated panels (a tab, a search filter
+ * change): the new panel fades in and settles from 99% while the old one is
+ * already gone, so two panels are never visible at once. Origin at the top so
+ * the heading stays put.
+ */
+export const fadeThroughMotion = {
+    initial: { opacity: 0, scale: 0.99 },
+    animate: { opacity: 1, scale: 1 },
+    style: { transformOrigin: 'top center' },
+    transition: { duration: 0.18, ease: EASE_OUT },
 }
 
 /** A section that expands in place (height 0 <-> auto). */
 export const accordionMotion = {
     initial: { height: 0, opacity: 0 },
     animate: { height: 'auto', opacity: 1 },
-    exit: { height: 0, opacity: 0 },
+    exit: { height: 0, opacity: 0, transition: { duration: EXIT_DURATION, ease: EASE_OUT } },
     transition: { duration: DURATION, ease: EASE_OUT },
 }
 
@@ -43,7 +63,7 @@ export const expandTransition = { duration: DURATION, ease: EASE_OUT }
 export const revealMotion = {
     initial: { opacity: 0 },
     animate: { opacity: 1 },
-    transition: { duration: 0.2, ease: 'easeOut', delay: 0.04 },
+    transition: { duration: 0.2, ease: EASE_OUT, delay: 0.04 },
 }
 
 let pendingScroll = null

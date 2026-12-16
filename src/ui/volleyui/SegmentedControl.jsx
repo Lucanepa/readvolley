@@ -18,7 +18,8 @@
 //   FilterPill  rounded-full chip, slate when on        StatisticsAdmin.tsx:867-870
 //               row: `flex gap-1.5 overflow-x-auto`      StatisticsAdmin.tsx:892
 //   FilterPill shape="square"  h-8 rounded-lg tab-chip  AdminConsole.tsx:5675-5678
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from './cn.js';
 import { FOCUS_RING, FOCUS_RING_INSET, renderIcon } from './Button.jsx';
 
@@ -48,6 +49,7 @@ const JOINED = {
  */
 export function SegmentedControl({ options, value, onChange, ariaLabel: ariaLabelProp, label, variant = 'track', size = 'md', className }) {
   const refs = useRef([]);
+  const glideId = useId();
   const ariaLabel = ariaLabelProp ?? label;
 
   if (variant === 'track') {
@@ -75,10 +77,21 @@ export function SegmentedControl({ options, value, onChange, ariaLabel: ariaLabe
               title={o.title}
               onClick={() => onChange(o.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={cn('h-9 rounded-lg text-xs font-medium transition-colors', FOCUS_RING, on ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600 hover:bg-stone-200/60', o.icon && 'inline-flex items-center justify-center gap-1.5')}
+              className={cn('relative h-9 rounded-lg text-xs font-medium transition-colors', FOCUS_RING, on ? 'text-stone-900' : 'text-stone-600 hover:bg-stone-200/60', o.icon && 'inline-flex items-center justify-center gap-1.5')}
             >
-              {renderIcon(o.icon, 14)}
-              {o.label}
+              {/* The white pill glides to the chosen segment (shared layout, 200 ms, no overshoot) */}
+              {on && (
+                <motion.span
+                  layoutId={glideId}
+                  aria-hidden="true"
+                  transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
+                  className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                />
+              )}
+              <span className={cn('relative', o.icon && 'inline-flex items-center gap-1.5')}>
+                {renderIcon(o.icon, 14)}
+                {o.label}
+              </span>
             </button>
           );
         })}

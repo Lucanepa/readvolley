@@ -431,7 +431,12 @@ function Chapter({ chapter, isOpen, onToggle }) {
                     <motion.div id={panelId} {...accordionMotion} className="overflow-hidden">
                         <div className="space-y-5 px-4 pb-5 pt-1 sm:pl-14 sm:pr-5">
                             {chapter.sections.map((section, index) => (
-                                <div key={section.number || `intro-${index}`}>
+                                // Highlight differences only: an actual rule change gets the accent bar,
+                                // clarifications and additions stay quiet.
+                                <div
+                                    key={section.number || `intro-${index}`}
+                                    className={section.title === 'Rule change' ? '-ml-3.5 border-l-2 border-stone-800 pl-3' : undefined}
+                                >
                                     {section.title && (
                                         <h3 className="mb-2 text-sm font-semibold leading-snug text-stone-900">
                                             <span className="mr-2 tabular-nums text-stone-500">{section.number}</span>

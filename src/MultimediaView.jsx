@@ -197,7 +197,7 @@ export function MultimediaView({ user }) {
                                         // Thumbnail/Preview
                                         <div className="relative flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-stone-100 text-stone-400">
                                             {item.image_path ? (
-                                                <img src={assetUrl(`/multimedia/${item.image_path}`)} alt="" className="h-full w-full object-cover" />
+                                                <img src={assetUrl(`/multimedia/${item.image_path}`)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                             ) : (
                                                 <TypeIcon size={24} strokeWidth={1.75} aria-hidden="true" />
                                             )}
